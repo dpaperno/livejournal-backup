@@ -79,4 +79,4 @@ They cover dropped connections, rate limits, blocks, resuming, and that private 
 
 ## Licence
 
-ljdump is distributed under the terms at the top of [ljdump.py](ljdump-1.8.1/ljdump-1.8.1/ljdump.py).
+The scripts here are under the licence in [LICENSE](LICENSE) (MIT License). The included ljdump is separate and keeps its own terms, at the top of [ljdump.py](ljdump-1.8.1/ljdump-1.8.1/ljdump.py).
