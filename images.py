@@ -8,6 +8,8 @@ belongs to which address, or why it could not be saved.
 import collections, concurrent.futures as cf, glob, hashlib, json, os, re, sqlite3, sys
 import threading, time, urllib.error, urllib.parse, urllib.request
 
+import hourly
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = re.compile(r"""<img\b[^>]*?\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""", re.I)
 PER_HOST, MAX_BYTES = 3, 40_000_000
@@ -114,6 +116,7 @@ def run(journal_dir):
 
 
 if __name__ == "__main__":
+    hourly.install()  # a few pictures are on LiveJournal itself
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     for db in glob.glob(os.path.join(HERE, "backup", "*", "journal.db")):

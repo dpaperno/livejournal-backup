@@ -11,9 +11,10 @@ def finish(label, p):
     failed |= bad; print("== %s: %s, %d checks" % (label, "FAILED" if bad else "ok", out.count("PASS")))
     if bad: print(out)
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
-    dirs = [os.path.join(t, n) for n in ("group", "single", "wait", "pub")]
+    dirs = [os.path.join(t, n) for n in ("group", "single", "wait", "pub", "hourly")]
     for d in dirs: os.mkdir(d)
+    h = start("hourly_limit.py", dirs[4])
     a, b, c = start("fake_livejournal.py", dirs[0]), start("fake_livejournal.py", dirs[1], "single"), start("waiting.py", dirs[2])
-    finish("backup, 50 entries per request", a); finish("backup, one entry per request", b); finish("waiting for LiveJournal", c)
+    finish("backup, 50 entries per request", a); finish("backup, one entry per request", b); finish("waiting for LiveJournal", c); finish("hourly limit", h)
     finish("privacy of the public version", start("privacy.py", os.path.join(dirs[0], "me"), dirs[3]))
 sys.exit(failed)

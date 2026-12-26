@@ -20,7 +20,7 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)
 HERE = os.path.dirname(os.path.abspath(__file__))
 LJDUMP = os.path.join(HERE, "ljdump-1.8.1", "ljdump-1.8.1")
 sys.path.insert(0, LJDUMP)
-import ljdump
+import hourly, ljdump
 from ljdumpsqlite import get_sync_status_or_defaults, insert_or_update_event
 
 WAITS = [10, 30, 60, 300, 600]       # seconds between tries of one request
@@ -30,7 +30,7 @@ PROGRESS = 20                        # answered requests after which OUTAGE_WAIT
 LIMIT_WAIT = 600                     # between tries while LiveJournal is rate-limiting
 LIMIT_TRIES = 18                     # give up after about 3 hours of that
 TIMEOUT = 20
-PAUSE = 10                           # before each request: about a third of LiveJournal's ~1000 per hour
+PAUSE = 10                           # before each request; hourly.py enforces the limit of 1000 per hour
 IMAGE_PAUSE = 1
 BLOCKED = ("LiveJournal is blocking this connection (HTTP 403).\n"
            "Do not keep retrying. Open livejournal.com in a browser at most once a day, and run this\n"
@@ -268,6 +268,7 @@ def recover_skipped(server, username, password, journal):
 
 
 def install():
+    hourly.install()
     socket.setdefaulttimeout(TIMEOUT)
     urllib.request.urlopen = urlopen
     xmlrpc.client.Transport.request = request

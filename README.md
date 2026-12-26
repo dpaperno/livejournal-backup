@@ -21,7 +21,7 @@ Then open `site/<journal>/complete/index.html` in a browser.
 Asks for your username and password, then downloads everything into `backup/<journal>/`. The password is kept in memory only and never written to disk. You can stop at any time and run it again: it continues where it left off and later picks up only what is new.
 
 - `--wait` waits until LiveJournal answers, checking after 1, 3, 6 and then every 24 hours, and resumes by itself after an outage. Leave the window open and the computer awake.
-- LiveJournal allows roughly 1,000 requests an hour. The script makes at most about 360, and waits if it is told to slow down.
+- The script never sends LiveJournal more than 1,000 requests in any hour. Logins, retries and redirects all count, and so do requests from before a restart (their times are kept in `backup/requests.log`). In practice it stays near 360, because it pauses 10 seconds before each request. If LiveJournal still says the limit is reached, the script waits 10 minutes before trying again. The limit is enforced in `hourly.py`, which `images.py` uses too. Your own browsing is not counted.
 - If LiveJournal refuses the connection outright (HTTP 403), the script stops, even with `--wait`. Do not keep retrying or work around a block. Check in a browser at most once a day, or write to the address on LiveJournal's error page.
 - Entries that could not be fetched are listed in `skipped.txt` and tried again on the next run.
 
@@ -55,7 +55,7 @@ ljdump does the downloading and keeps the SQLite database. Its files are not cha
 |---|---|---|
 | Dropped connection | The run ends and its progress is lost | Retries with growing pauses; entries already fetched are kept |
 | Comment download fails | Those comments are marked as done and never fetched again | The run stops without marking them, so the next run gets them |
-| LiveJournal's hourly limit | Each refused entry is skipped for good | Waits, then continues; skipped entries are fetched later |
+| LiveJournal's hourly limit | Not tracked; each refused entry is skipped for good | Never more than 1,000 requests in any hour; if refused anyway, waits, then continues; skipped entries are fetched later |
 | Entries per request | One | Up to 50, falling back to one if the server refuses |
 | Large journals | Run by hand until nothing is new | Continues until nothing is new |
 | Who may see an entry | Not saved | Saved, so a public version can be built safely |

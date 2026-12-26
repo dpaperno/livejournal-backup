@@ -5,6 +5,7 @@
 !/LICENSE
 !/backup.py
 !/images.py
+!/hourly.py
 !/wayback.py
 !/publish.py
 !/template.html
