@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%TITLE%</title>
+<meta name="claude:search" content="An archive of a personal photo blog in Russian. Search the entries, filter by tag, year or month, read each entry with its comments, or browse all photos as a wall. White page under a wide band of the journal's own photos.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121417);--ink:light-dark(#15181c,#eceef0);--dim:light-dark(#5b636d,#a3abb5);--line:light-dark(#dfe3e8,#2c3138);--field:light-dark(#1d3fae,#182f80);--link:light-dark(#1d3fae,#9db4ff);--mark:light-dark(#ffe45c,#6b5a00)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Golos Text",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link)}button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+header{background:var(--field);color:#fff}
+#wall{display:grid;grid-template-columns:repeat(8,1fr);grid-auto-rows:clamp(76px,11vw,150px);overflow:hidden}
+#wall:empty{display:none}#wall a:nth-child(7n+1){grid-column:span 2}
+#wall img{width:100%;height:100%;object-fit:cover;display:block}
+.in{max-width:1180px;margin:auto;padding-inline:max(16px,3vw)}
+header .in{padding-block:22px 26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px 40px;align-items:end}
+h1{margin:0;font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;overflow-wrap:anywhere}h1 a{color:inherit;text-decoration:none}
+#about{margin:8px 0 0;opacity:.9}
+#q{width:100%;height:52px;border:0;border-radius:6px;padding:0 16px;background:#fff;color:#15181c;font-size:18px}
+header :focus-visible{outline-color:#fff}
+main{display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;padding-block:28px 64px}
+nav h2{font-size:16px;margin:26px 0 8px}nav h2:first-of-type{margin-top:18px}
+.views{display:flex;gap:8px}.views a,.more,.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:none;text-decoration:none;cursor:pointer}
+.views a[aria-current]{background:var(--field);border-color:var(--field);color:#fff}
+#years a,#tags a{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;min-height:32px;text-decoration:none;color:var(--ink);font-size:15px}
+#years i{height:12px;background:var(--field);border-radius:2px}#years b,#tags b{font-weight:400;color:var(--dim)}
+#tags a{grid-template-columns:1fr auto}#years a:hover,#tags a:hover,#years [aria-current],#tags [aria-current]{color:var(--link);font-weight:600}
+#tags{max-height:460px;overflow:auto;padding-right:6px}#tagq{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:none;margin-bottom:6px;font-size:16px}
+#head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}#head:empty{display:none}
+article{padding-block:26px 30px;border-bottom:1px solid var(--line);max-width:760px}article:first-child{padding-top:0}
+article h2{margin:0;font-size:26px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}article h2 a{color:inherit;text-decoration:none}article h2 a:hover{color:var(--link)}
+.meta{color:var(--dim);font-size:15px;margin:4px 0 14px}.meta strong{color:var(--ink)}
+.body{overflow-wrap:anywhere}.body img{max-width:100%;height:auto;display:block;margin:12px 0;border-radius:3px}.body table{display:block;overflow-x:auto;border-spacing:6px}.body td img{margin:0}
+.body details{margin:10px 0}summary{cursor:pointer;color:var(--link);font-weight:600;padding:8px 0}
+.gone,.note{display:inline-block;color:var(--dim);border:1px dashed var(--line);border-radius:4px;padding:3px 10px;font-size:15px;margin:4px 0}
+.tagline{margin-top:14px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 14px}
+mark{background:var(--mark);color:inherit}.snip{margin:0}
+.com{border-left:2px solid var(--line);padding:2px 0 2px 14px;margin:14px 0}.com p{margin:0;color:var(--dim);font-size:15px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}#grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--line)}
+.more{margin-top:26px;font-weight:600}.pn{display:flex;justify-content:space-between;gap:16px;margin-top:22px;max-width:760px}
+@media(max-width:820px){header .in,main{grid-template-columns:minmax(0,1fr)}main{gap:18px}#side{display:none}#side.open{display:block}#wall{grid-template-columns:repeat(4,1fr)}#wall a:nth-child(n+11){display:none}#tags{max-height:300px}}
+@media(min-width:821px){#toggle{display:none}}
+@media print{header #q,nav,.more,.pn,#wall{display:none}main{display:block}header{color:#000;background:none}article{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<header><div id="wall" aria-hidden="true"></div>
+<div class="in"><div><h1><a href="#">%TITLE%</a></h1><p id="about"></p></div>
+<input id="q" type="search" placeholder="Искать в записях" aria-label="Искать в записях" autocomplete="off"></div></header>
+<main class="in">
+<nav aria-label="Разделы"><div class="views"><a id="v-feed" href="#">Записи</a><a id="v-photos" href="#photos">Фото</a><button id="toggle" class="chip" aria-expanded="false" aria-controls="side">Годы и метки</button></div>
+<div id="side"><h2>Годы</h2><div id="years"></div><h2>Метки</h2><input id="tagq" type="search" placeholder="Найти метку" aria-label="Найти метку"><div id="tags"></div></div></nav>
+<section><div id="head"></div><div id="list" aria-live="polite">Загружаю записи…</div></section>
+</main>
+<script src="data.js"></script>
+<script>
+{
+const J = window.JOURNAL, E = J.entries, $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const norm = s => s.toLowerCase().replace(/ё/g, 'е');
+const MON = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
+const MONTH = 'январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь'.split(' ');
+const day = d => `${+d.slice(8, 10)} ${MON[d.slice(5, 7) - 1]} ${d.slice(0, 4)}, ${d.slice(11, 16)}`;
+const plural = (n, a, b, c) => n + ' ' + (n % 10 == 1 && n % 100 != 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c);
+const recs = n => plural(n, 'запись', 'записи', 'записей');
+const SEE = {friends: 'Только для друзей', private: 'Личная запись', unknown: 'Доступ пока неизвестен'};
+const byId = new Map(E.map((e, n) => [e.i, n])), tags = new Map(), years = new Map();
+for (const e of E) {
+  e.f = norm([e.s, e.t, e.g.join(' '), ...e.c.map(c => c.u + ' ' + c.t)].join(' '));
+  for (const g of e.g) tags.set(g, (tags.get(g) || 0) + 1);
+  const y = e.d.slice(0, 4); years.set(y, (years.get(y) || 0) + 1);
+}
+const TAGS = [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru')), tagNo = new Map([...TAGS.map(t => t[0])].sort().map((t, i) => [t, i]));
+const noTag = new Map([...tagNo].map(([t, i]) => [i, t]));
+const photos = E.flatMap(e => e.p.map(f => ({f, e})));
+$('about').textContent = E.length ? `${recs(E.length)}, ${E.at(-1).d.slice(0, 4)}–${E[0].d.slice(0, 4)}` + (J.kind == 'complete' ? '. Полная версия, включая закрытые записи' : '') : 'Открытых записей пока нет';
+const step = Math.max(1, Math.floor(photos.length / 14));
+$('wall').innerHTML = photos.length < 14 ? '' : Array.from({length: 14}, (_, i) => photos[i * step]).map(p => `<a href="#e${p.e.i}" tabindex="-1"><img src="photos/${p.f}" alt=""></a>`).join('');
+const top_ = Math.max(...years.values(), 1);
+$('years').innerHTML = [...years].sort().map(([y, n]) => `<a href="#y${y}"><span>${y}</span><i style="width:${n / top_ * 100}%"></i><b>${n}</b></a>`).join('');
+const drawTags = () => {
+  const f = norm($('tagq').value);
+  $('tags').innerHTML = TAGS.filter(t => norm(t[0]).includes(f)).map(([t, n]) => `<a href="#t${tagNo.get(t)}"><span>${esc(t)}</span><b>${n}</b></a>`).join('') || 'Нет таких меток';
+  here();
+};
+const here = () => document.querySelectorAll('#years a,#tags a').forEach(a => a.getAttribute('href') == location.hash ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+const fill = root => root.querySelectorAll('.gone').forEach(g => g.textContent = g.dataset.n == 1 ? 'Фото не сохранилось' : plural(+g.dataset.n, 'фото', 'фото', 'фото') + ' не сохранилось');
+const card = (e, body) => `<article><h2><a href="#e${e.i}">${esc(e.s || day(e.d))}</a></h2>
+<p class="meta"><a href="#m${e.d.slice(0, 7)}">${e.s ? day(e.d) : MONTH[e.d.slice(5, 7) - 1] + ' ' + e.d.slice(0, 4)}</a>${SEE[e.v] && J.kind == 'complete' ? ` · <strong>${SEE[e.v]}</strong>` : ''}${e.c.length ? ` · ${plural(e.c.length, 'комментарий', 'комментария', 'комментариев')}` : ''}</p>
+${body}${e.g.length ? `<div class="tagline">${e.g.map(g => `<a href="#t${tagNo.get(g)}">${esc(g)}</a>`).join('')}</div>` : ''}</article>`;
+const full = e => `<div class="body">${e.h}</div>${e.m ? `<p class="meta">Музыка: ${esc(e.m)}</p>` : ''}`;
+const words = () => norm($('q').value).split(/\s+/).filter(Boolean).map(x => x.length > 3 && /[а-я]/.test(x) ? x.replace(/[аеиоуыэюяьй]{1,2}$/, '') : x);
+const snippet = (e, w) => {
+  const src = [e.t, ...e.c.map(c => c.t)].join(' — '), n = norm(src), at = Math.max(0, Math.min(...w.map(x => n.indexOf(x)).filter(i => i >= 0), src.length) - 90);
+  const cut = src.slice(at == src.length - 90 ? 0 : at).slice(0, 320), nc = norm(cut); let out = '', i = 0;
+  while (i < cut.length) { const hit = w.filter(x => nc.startsWith(x, i)).sort((a, b) => b.length - a.length)[0]; if (hit) { out += `<mark>${esc(cut.slice(i, i + hit.length))}</mark>`; i += hit.length } else out += esc(cut[i++]) }
+  return `<p class="snip">${at ? '…' : ''}${out}…</p>${e.p[0] ? `<div class="body"><a href="#e${e.i}"><img src="photos/${e.p[0]}" alt="" loading="lazy" style="max-height:180px"></a></div>` : ''}`;
+};
+const thread = (e, parent = 0, depth = 0) => e.c.filter(c => (c.p || 0) == parent).map(c => `<div class="com"><p>${c.s == 'D' ? 'Комментарий удалён' : `<strong>${esc(c.u || 'Аноним')}</strong>, ${c.d.length > 15 ? day(c.d) : ''}${c.s == 'S' ? ' · скрыт' : ''}`}</p><div class="body">${c.h}</div>${depth < 40 ? thread(e, c.i, depth + 1) : ''}</div>`).join('');
+let more;
+const pages = (el, items, size, draw) => {
+  let n = 0; el.innerHTML = ''; more?.remove();
+  more = document.createElement('button'); more.className = 'more'; more.textContent = 'Показать ещё';
+  const next = () => { el.insertAdjacentHTML('beforeend', items.slice(n, n + size).map(draw).join('')); n += size; fill(el); more.hidden = n >= items.length; more.style.display = more.hidden ? 'none' : '' };
+  more.onclick = next; el.after(more); next();
+};
+const show = scroll => {
+  const h = location.hash.slice(1), w = words(), list = $('list'), one = /^e\d+$/.test(h) && byId.has(+h.slice(1)) && !w.length;
+  let set = E, name = '';
+  if (/^y\d{4}$/.test(h)) { set = E.filter(e => e.d.startsWith(h.slice(1))); name = h.slice(1) + ' год' }
+  if (/^m\d{4}-\d\d$/.test(h)) { set = E.filter(e => e.d.startsWith(h.slice(1))); name = MONTH[h.slice(6) - 1] + ' ' + h.slice(1, 5) }
+  if (/^t\d+$/.test(h) && noTag.has(+h.slice(1))) { const t = noTag.get(+h.slice(1)); set = E.filter(e => e.g.includes(t)); name = 'Метка: ' + t }
+  $('v-photos').toggleAttribute('aria-current', h == 'photos'); $('v-feed').toggleAttribute('aria-current', h != 'photos');
+  here(); list.removeAttribute('id'); list.id = 'list'; list.className = '';
+  if (one) {
+    const n = byId.get(+h.slice(1)), e = E[n], older = E[n + 1], newer = E[n - 1];
+    more?.remove(); $('head').innerHTML = ''; document.title = (e.s || day(e.d)) + ' · ' + J.title;
+    const ids = new Set(e.c.map(c => c.i)); for (const c of e.c) if (c.p && !ids.has(c.p)) c.p = 0;
+    list.innerHTML = card(e, full(e) + (e.u ? `<p class="meta"><a href="${esc(e.u)}">Оригинал в LiveJournal</a></p>` : '')) + `<div class="pn">${older ? `<a href="#e${older.i}">Раньше: ${esc(older.s || day(older.d))}</a>` : '<span></span>'}${newer ? `<a href="#e${newer.i}">Позже: ${esc(newer.s || day(newer.d))}</a>` : ''}</div>` + (e.c.length ? `<h2>Комментарии</h2>${thread(e)}` : '');
+    list.querySelectorAll('details').forEach(d => d.open = true); fill(list);
+  } else {
+    document.title = (name ? name + ' · ' : '') + J.title;
+    if (w.length) set = set.filter(e => w.every(x => e.f.includes(x)));
+    if (h == 'photos') {
+      const ph = set.flatMap(e => e.p.map(f => ({f, e})));
+      $('head').textContent = ph.length ? plural(ph.length, 'фотография', 'фотографии', 'фотографий') : 'Фотографий нет';
+      list.innerHTML = '<div id="grid"></div>';
+      pages($('grid'), ph, 90, p => `<a href="#e${p.e.i}" title="${esc(p.e.s || day(p.e.d))}"><img src="photos/${p.f}" alt="${esc(p.e.s || day(p.e.d))}" loading="lazy"></a>`);
+    } else {
+      $('head').innerHTML = name || w.length ? `<strong>${esc(name)}</strong><span>${w.length && !set.length ? 'Ничего не нашлось' : recs(set.length)}</span><a class="chip" id="reset" href="#">Показать все</a>` : '';
+      if ($('reset')) $('reset').onclick = () => { $('q').value = ''; if (!location.hash) show() };
+      pages(list, set, 15, e => card(e, w.length ? snippet(e, w) : full(e)));
+    }
+  }
+  if (scroll) document.querySelector('main').scrollIntoView();
+};
+let wait;
+$('q').oninput = () => { clearTimeout(wait); wait = setTimeout(show, 150) };
+$('tagq').oninput = drawTags;
+$('toggle').onclick = () => $('toggle').setAttribute('aria-expanded', $('side').classList.toggle('open'));
+addEventListener('hashchange', () => { if (/^#(e\d|$)/.test(location.hash || '#')) $('q').value = ''; $('side').classList.remove('open'); show(!!location.hash) });
+drawTags(); show();
+}
+</script>
+</body>
+</html>
