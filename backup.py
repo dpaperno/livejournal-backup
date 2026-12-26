@@ -23,17 +23,22 @@ sys.path.insert(0, LJDUMP)
 import ljdump
 from ljdumpsqlite import get_sync_status_or_defaults, insert_or_update_event
 
-WAITS = [3, 10, 20, 30, 60, 60, 60, 300, 300, 600, 600]  # seconds between tries
+WAITS = [10, 30, 60, 300, 600]       # seconds between tries of one request
+OUTAGE_WAITS = [3600, 3 * 3600, 6 * 3600, 24 * 3600]  # --wait: then every 24 hours. A dropped
+                                     # connection can also be a block, which retries might prolong
+PROGRESS = 20                        # answered requests after which OUTAGE_WAITS starts over
 LIMIT_WAIT = 600                     # between tries while LiveJournal is rate-limiting
 LIMIT_TRIES = 18                     # give up after about 3 hours of that
 TIMEOUT = 20
-PAUSE = 4                            # before each request: under LiveJournal's ~1000 per hour
+PAUSE = 10                           # before each request: about a third of LiveJournal's ~1000 per hour
 IMAGE_PAUSE = 1
 BLOCKED = ("LiveJournal is blocking this connection (HTTP 403).\n"
-           "Do not keep retrying: wait until livejournal.com opens in a browser again")
+           "Do not keep retrying. Open livejournal.com in a browser at most once a day, and run this\n"
+           "again only once it opens normally, or write to the address on LiveJournal's error page")
 BATCH = 1000                         # above the 500 entries LJ lists per run
 skipped = []
 partial = {}         # entries fetched in the unfinished batch, by id
+answered = [0]       # requests LiveJournal has answered
 partial_file = None  # same, on disk, so a stopped run need not fetch them again
 
 
@@ -45,18 +50,27 @@ class LoginRefused(GaveUp):
     pass
 
 
+class Blocked(GaveUp):
+    """LiveJournal said no (HTTP 403). Never retried, not even with --wait."""
+
+    def __init__(self):
+        super().__init__(BLOCKED)
+
+
 def retry(what, fn):
     for wait in WAITS + [None]:
         try:
             time.sleep(PAUSE)
-            return fn()
+            result = fn()
+            answered[0] += 1
+            return result
         except urllib.error.HTTPError as e:
             if e.code < 500 and e.code != 429:
                 raise
             err = e
         except xmlrpc.client.ProtocolError as e:
             if e.errcode < 500 and e.errcode != 429:
-                raise GaveUp(BLOCKED if e.errcode == 403 else "%s: HTTP %s" % (what, e.errcode))
+                raise Blocked() if e.errcode == 403 else GaveUp("%s: HTTP %s" % (what, e.errcode))
             err = "HTTP %s" % e.errcode
         except (OSError, http.client.HTTPException) as e:
             err = e
@@ -83,7 +97,7 @@ def urlopen(req, data=None, timeout=None, **kw):
         return retry("userpic" if is_userpic else "LiveJournal", fetch)
     except urllib.error.HTTPError as e:
         if not is_userpic:
-            raise GaveUp(BLOCKED if e.code == 403 else "LiveJournal refused a request: HTTP %s" % e.code)
+            raise Blocked() if e.code == 403 else GaveUp("LiveJournal refused a request: HTTP %s" % e.code)
         skipped.append("userpic %s (HTTP %s)" % (req, e.code))
         return urllib.response.addinfourl(io.BytesIO(b""), e.headers, req, e.code)
 
@@ -310,19 +324,28 @@ def backup(server, username, password, journal, images=False):
         print("Some items could not be fetched, see: %s" % os.path.abspath("%s/skipped.txt" % journal))
 
 
-def wait_until_up(server, every=1800):
-    """One light request every half hour until the backup interface answers."""
+def outage_waits():
+    yield from OUTAGE_WAITS
+    while True:
+        yield OUTAGE_WAITS[-1]
+
+
+def wait_until_up(server, waits):
+    """One light request, at growing intervals, until the backup interface answers."""
     while True:
         try:
             with real_urlopen(server + "/interface/flat", b"mode=getchallenge", 25) as r:
                 if b"challenge" in r.read():
                     return
-            why, pause = "unexpected answer", every
+            why = "unexpected answer"
         except urllib.error.HTTPError as e:
-            why, pause = ("blocking this connection", 6 * every) if e.code == 403 else ("HTTP %d" % e.code, every)
+            if e.code == 403:
+                raise Blocked()
+            why = "HTTP %d" % e.code
         except (OSError, http.client.HTTPException) as e:
-            why, pause = str(e), every
-        print("%s  LiveJournal not available (%s), next check in %d min" % (time.strftime("%a %H:%M"), why, pause // 60), flush=True)
+            why = str(e)
+        pause = next(waits)
+        print("%s  LiveJournal not available (%s), next check in %d h" % (time.strftime("%a %H:%M"), why, pause // 3600), flush=True)
         time.sleep(pause)
 
 
@@ -341,24 +364,32 @@ def main():
     password = getpass("Password (not shown as you type): ")
     journal = input("Journal to back up (Enter for your own): ").strip() or username
     server = "https://www.livejournal.com"
+    waits = outage_waits()
     try:
         while True:
             if args.wait:
-                wait_until_up(server)
+                wait_until_up(server, waits)
+            start = answered[0]
             try:
                 backup(server, username, password, journal, args.images)
                 break
-            except LoginRefused:
+            except (LoginRefused, Blocked):
                 raise
             except GaveUp as e:
                 if not args.wait:
                     raise
-                print("\n%s  Interrupted (%s). Progress is saved; waiting to resume." % (time.strftime("%a %H:%M"), e), flush=True)
-                time.sleep(1800)
+                if answered[0] - start >= PROGRESS:
+                    waits = outage_waits()
+                pause = next(waits)
+                print("\n%s  Interrupted (%s). Progress is saved; trying to resume in %d h."
+                      % (time.strftime("%a %H:%M"), e, pause // 3600), flush=True)
+                time.sleep(pause)
     except KeyError as e:
         if e.args != ("ljsession",):
             raise
         sys.exit("\nLiveJournal did not accept the login. Check the username and password.")
+    except Blocked as e:
+        sys.exit("\nStopped: %s.\nEverything fetched so far is saved." % e)
     except GaveUp as e:
         sys.exit("\nStopped: %s.\nEverything fetched so far is saved. Run this again to continue." % e)
     except KeyboardInterrupt:

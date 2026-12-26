@@ -20,9 +20,9 @@ Then open `site/<journal>/complete/index.html` in a browser.
 
 Asks for your username and password, then downloads everything into `backup/<journal>/`. The password is kept in memory only and never written to disk. You can stop at any time and run it again: it continues where it left off and later picks up only what is new.
 
-- `--wait` waits until LiveJournal answers, checking every half hour, and resumes by itself after an outage. Leave the window open and the computer awake.
-- LiveJournal allows roughly 1,000 requests an hour. The script stays below that, and waits if it is told to slow down.
-- If LiveJournal refuses the connection outright (HTTP 403), the script stops, or with `--wait` pauses for three hours. Do not work around a block. Give it a day, or write to the address on LiveJournal's error page.
+- `--wait` waits until LiveJournal answers, checking after 1, 3, 6 and then every 24 hours, and resumes by itself after an outage. Leave the window open and the computer awake.
+- LiveJournal allows roughly 1,000 requests an hour. The script makes at most about 360, and waits if it is told to slow down.
+- If LiveJournal refuses the connection outright (HTTP 403), the script stops, even with `--wait`. Do not keep retrying or work around a block. Check in a browser at most once a day, or write to the address on LiveJournal's error page.
 - Entries that could not be fetched are listed in `skipped.txt` and tried again on the next run.
 
 ### 2. images.py
