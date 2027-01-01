@@ -72,6 +72,7 @@ def run(journal_dir):
     print("%d pictures in entries, %d still to try" % (len(urls), len(todo)), flush=True)
     lock = threading.Lock()
     slots = collections.defaultdict(lambda: threading.Semaphore(PER_HOST))
+    slots["livejournal"] = threading.Semaphore(1)  # its rules for bots: nothing in parallel
     down = collections.Counter()  # connection failures in a row, per host
 
     def save_index():
@@ -81,6 +82,8 @@ def run(journal_dir):
 
     def one(url):
         host = re.sub(r"^lh\d\.", "", urllib.parse.urlsplit(url).netloc)
+        if hourly.is_livejournal(urllib.parse.urlsplit(url).hostname):
+            host = "livejournal"
         with lock:
             slot = slots[host]
         with slot:

@@ -1,9 +1,10 @@
 # Drives backup.main() with --wait through: down, up, drops with and without progress, done; then a refused login and blocks.
 import sys, io, os, tempfile, builtins, urllib.error
-sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1]); import backup
+sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1]); import backup, hourly
 def check(n, ok, x=''): print('PASS' if ok else 'FAIL', n, x)
 backup.HERE = tempfile.mkdtemp(dir=sys.argv[2]); backup.install = lambda: None
-builtins.input = lambda p: 'me' if 'username' in p else ''; asked = []; backup.getpass = lambda p: asked.append(1) or 'pw'
+hourly.CONTACT_FILE = os.path.join(backup.HERE, 'contact.txt')
+builtins.input = lambda p: 'me' if 'username' in p else 'a@example.com' if p == 'Contact email: ' else ''; asked = []; backup.getpass = lambda p: asked.append(1) or 'pw'
 sleeps = []; backup.time.sleep = sleeps.append
 H = 3600; up = b'challenge\nabc'; down = ConnectionResetError('reset'); denied = urllib.error.HTTPError('u', 403, 'x', {}, None)
 steps = [OSError('timed out'), down, up, down, down, up, down, up]

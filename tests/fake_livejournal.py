@@ -9,11 +9,12 @@ state = {'n': 0, 'flaky': True, 'dead_bodies': False, 'budget': 10**9, 'limited'
 SEC = lambda i: {'security': 'private'} if i % 5 == 0 else {'security': 'usemask', 'allowmask': 1} if i % 7 == 0 else {}
 T = lambda i: '2005-01-%02d %02d:%02d:00' % (1 + i // 1440, i // 60 % 24, i % 60)
 
+agents = set()
 class H(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
     def parse_request(self):
-        ok = super().parse_request(); state['all'] = state.get('all', 0) + ok; return ok
+        ok = super().parse_request(); agents.add(self.headers.get('User-Agent') if ok else 'bad'); state['all'] = state.get('all', 0) + ok; return ok
     def out(self, b, code=200, ct='text/xml'):
         self.send_response(code); self.send_header('Content-Type', ct)
         self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
@@ -72,7 +73,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 work = tempfile.mkdtemp(dir=sys.argv[2]); os.chdir(work)
 for f in ('stylesheet.css', 'user.png'): shutil.copy(os.path.join(backup.LJDUMP, f), '.')
 backup.WAITS = [0, 0, 0]; backup.PAUSE = 0; backup.LIMIT_WAIT = 0; backup.install()
-hourly.HOSTS = ('127.0.0.1',); hourly.LIMIT = 10**6; hourly.FILE = os.path.join(work, 'requests.log')
+hourly.HOSTS = ('127.0.0.1',); hourly.LIMIT = 10**6; hourly.GAP = 0; hourly.CONTACT_FILE = os.path.join(work, 'contact.txt'); open(hourly.CONTACT_FILE, 'w').write('a@example.com'); hourly.FILE = os.path.join(work, 'requests.log')
 url = 'http://127.0.0.1:%d' % port
 real_out = sys.stdout; log = open('log.txt', 'w', encoding='utf-8')
 def run(pw='good'):
@@ -116,5 +117,6 @@ check('HTML has text and comment', all(w in open('me/entries/entry-5.html', enco
 check('index written', os.path.exists('me/index.html'))
 check('password not on disk', not any(b'good' in open(os.path.join(d, f), 'rb').read() for d, _, fs in os.walk('me') for f in fs))
 check('every request counted towards the hourly limit', len(hourly.recorded()) >= state['all'] > 0, (len(hourly.recorded()), state['all']))
+check('every request names the contact', agents == {'livejournal-backup/1.0; a@example.com'}, agents)
 print('requests', state['n'])
 shutil.copytree('me', os.path.join(sys.argv[2], 'me'))

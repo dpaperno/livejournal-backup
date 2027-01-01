@@ -364,6 +364,7 @@ def main():
     username = input("LiveJournal username: ").strip()
     password = getpass("Password (not shown as you type): ")
     journal = input("Journal to back up (Enter for your own): ").strip() or username
+    hourly.ask_contact()
     server = "https://www.livejournal.com"
     waits = outage_waits()
     try:
