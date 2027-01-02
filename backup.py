@@ -24,9 +24,7 @@ import hourly, ljdump
 from ljdumpsqlite import get_sync_status_or_defaults, insert_or_update_event
 
 WAITS = [10, 30, 60, 300, 600]       # seconds between tries of one request
-OUTAGE_WAITS = [3600, 3 * 3600, 6 * 3600, 24 * 3600]  # --wait: then every 24 hours. A dropped
-                                     # connection can also be a block, which retries might prolong
-PROGRESS = 20                        # answered requests after which OUTAGE_WAITS starts over
+OUTAGE_WAIT = 1800                   # --wait: between checks while LiveJournal does not answer
 LIMIT_WAIT = 600                     # between tries while LiveJournal is rate-limiting
 LIMIT_TRIES = 18                     # give up after about 3 hours of that
 TIMEOUT = 20
@@ -38,7 +36,6 @@ BLOCKED = ("LiveJournal is blocking this connection (HTTP 403).\n"
 BATCH = 1000                         # above the 500 entries LJ lists per run
 skipped = []
 partial = {}         # entries fetched in the unfinished batch, by id
-answered = [0]       # requests LiveJournal has answered
 partial_file = None  # same, on disk, so a stopped run need not fetch them again
 
 
@@ -61,9 +58,7 @@ def retry(what, fn):
     for wait in WAITS + [None]:
         try:
             time.sleep(PAUSE)
-            result = fn()
-            answered[0] += 1
-            return result
+            return fn()
         except urllib.error.HTTPError as e:
             if e.code < 500 and e.code != 429:
                 raise
@@ -325,14 +320,8 @@ def backup(server, username, password, journal, images=False):
         print("Some items could not be fetched, see: %s" % os.path.abspath("%s/skipped.txt" % journal))
 
 
-def outage_waits():
-    yield from OUTAGE_WAITS
-    while True:
-        yield OUTAGE_WAITS[-1]
-
-
-def wait_until_up(server, waits):
-    """One light request, at growing intervals, until the backup interface answers."""
+def wait_until_up(server):
+    """One light request every OUTAGE_WAIT seconds until the backup interface answers."""
     while True:
         try:
             with real_urlopen(server + "/interface/flat", b"mode=getchallenge", 25) as r:
@@ -345,9 +334,8 @@ def wait_until_up(server, waits):
             why = "HTTP %d" % e.code
         except (OSError, http.client.HTTPException) as e:
             why = str(e)
-        pause = next(waits)
-        print("%s  LiveJournal not available (%s), next check in %d h" % (time.strftime("%a %H:%M"), why, pause // 3600), flush=True)
-        time.sleep(pause)
+        print("%s  LiveJournal not available (%s), next check in %d min" % (time.strftime("%a %H:%M"), why, OUTAGE_WAIT // 60), flush=True)
+        time.sleep(OUTAGE_WAIT)
 
 
 def main():
@@ -366,12 +354,10 @@ def main():
     journal = input("Journal to back up (Enter for your own): ").strip() or username
     hourly.ask_contact()
     server = "https://www.livejournal.com"
-    waits = outage_waits()
     try:
         while True:
             if args.wait:
-                wait_until_up(server, waits)
-            start = answered[0]
+                wait_until_up(server)
             try:
                 backup(server, username, password, journal, args.images)
                 break
@@ -380,12 +366,9 @@ def main():
             except GaveUp as e:
                 if not args.wait:
                     raise
-                if answered[0] - start >= PROGRESS:
-                    waits = outage_waits()
-                pause = next(waits)
-                print("\n%s  Interrupted (%s). Progress is saved; trying to resume in %d h."
-                      % (time.strftime("%a %H:%M"), e, pause // 3600), flush=True)
-                time.sleep(pause)
+                print("\n%s  Interrupted (%s). Progress is saved; trying to resume in %d min."
+                      % (time.strftime("%a %H:%M"), e, OUTAGE_WAIT // 60), flush=True)
+                time.sleep(OUTAGE_WAIT)
     except KeyError as e:
         if e.args != ("ljsession",):
             raise

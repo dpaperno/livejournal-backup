@@ -20,7 +20,7 @@ Then open `site/<journal>/complete/index.html` in a browser.
 
 Asks for your username and password, then downloads everything into `backup/<journal>/`. The password is kept in memory only and never written to disk. You can stop at any time and run it again: it continues where it left off and later picks up only what is new.
 
-- `--wait` waits until LiveJournal answers, checking after 1, 3, 6 and then every 24 hours, and resumes by itself after an outage. Leave the window open and the computer awake.
+- `--wait` waits until LiveJournal answers, checking every 30 minutes, and resumes by itself after an outage. Leave the window open and the computer awake.
 - The scripts keep to [LiveJournal's rules for bots](https://www.livejournal.com/bots/). These require a contact email, so the script asks for one. It is sent with each request to LiveJournal and to no other site, and is kept in `backup/contact.txt`. Requests are never made in parallel.
 - The script never sends LiveJournal more than 1,000 requests in any hour. Logins, retries and redirects all count, and so do requests from before a restart (their times are kept in `backup/requests.log`). In practice it stays near 360, because it pauses 10 seconds before each request. If LiveJournal still says the limit is reached, the script waits 10 minutes before trying again. The limit is enforced in `hourly.py`, which `images.py` uses too. Your own browsing is not counted.
 - If LiveJournal refuses the connection outright (HTTP 403), the script stops, even with `--wait`. Do not keep retrying or work around a block. Check in a browser at most once a day, or write to the address on LiveJournal's error page.
@@ -29,6 +29,8 @@ Asks for your username and password, then downloads everything into `backup/<jou
 ### 2. images.py
 
 Saves the pictures your entries and comments embed from other sites. It needs no login and works while LiveJournal is down. Run it again later to retry pictures that failed for a temporary reason. Old hosts disappear, so do this soon.
+
+Flickr blocks clients that hurry, so its pictures come last, one every 5 seconds (about 600 an hour). If Flickr refuses, the script waits 1, 3, 6 and then 12 hours, sending one request after each wait, and then stops.
 
 For pictures that are already gone, `python wayback.py` looks for copies in the Internet Archive. It sends the archive the addresses of the missing pictures, including those from private entries, but no text or login. It can take an hour or more.
 
